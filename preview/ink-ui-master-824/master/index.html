@@ -1,68 +1,115 @@
-<!doctype html><html lang='zh-Hant'><meta charset='utf-8'>
-<meta name='viewport' content='width=device-width,initial-scale=1'>
-<title>INK 桌面設計狀態</title><style>body{font:1rem/1.6 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem}.compact{display:none}@media(max-width:760px){.desktop{display:none}.compact{display:inline}}</style>
-<h1>INK 桌面設計狀態</h1><p>選擇檢視，以瀏覽器返回上一頁。這些畫面保留擷取時的狀態。</p><ul>
-<li><a class="desktop" data-ink-state="empty" href="states/empty.html">Empty workspace</a><a class="compact" data-ink-state="empty" href="states/empty-compact.html">Empty workspace</a></li>
-<li><a class="desktop" data-ink-state="document" href="states/document.html">Blank local document</a><a class="compact" data-ink-state="document" href="states/document-compact.html">Blank local document</a></li>
-<li><a class="desktop" data-ink-state="focus-logo" href="states/focus-logo.html">First Tab · application menu</a><a class="compact" data-ink-state="focus-logo" href="states/focus-logo-compact.html">First Tab · application menu</a></li>
-<li><a class="desktop" data-ink-state="focus-customize" href="states/focus-customize.html">Second Tab · customize tools</a><a class="compact" data-ink-state="focus-customize" href="states/focus-customize-compact.html">Second Tab · customize tools</a></li>
-<li><a class="desktop" data-ink-state="dialog-new" href="states/dialog-new.html">New Document</a><a class="compact" data-ink-state="dialog-new" href="states/dialog-new-compact.html">New Document</a></li>
-<li><a class="desktop" data-ink-state="dialog-customize" href="states/dialog-customize.html">Customize toolbar</a><a class="compact" data-ink-state="dialog-customize" href="states/dialog-customize-compact.html">Customize toolbar</a></li>
-<li><a class="desktop" data-ink-state="tool-drawing" href="states/tool-drawing.html">Drawing variants</a><a class="compact" data-ink-state="tool-drawing" href="states/tool-drawing-compact.html">Drawing variants</a></li>
-<li><a class="desktop" data-ink-state="context-drawing" href="states/context-drawing.html">Drawing tool settings</a><a class="compact" data-ink-state="context-drawing" href="states/context-drawing-compact.html">Drawing tool settings</a></li>
-<li><a class="desktop" data-ink-state="dock-options" href="states/dock-options.html">Navigator panel options</a><a class="compact" data-ink-state="dock-options" href="states/dock-options-compact.html">Navigator panel options</a></li>
-<li><a class="desktop" data-ink-state="layer-opacity" href="states/layer-opacity.html">Layer opacity</a><a class="compact" data-ink-state="layer-opacity" href="states/layer-opacity-compact.html">Layer opacity</a></li>
-<li><a class="desktop" data-ink-state="submenu-export" href="states/submenu-export.html">File › Export</a><a class="compact" data-ink-state="submenu-export" href="states/submenu-export-compact.html">File › Export</a></li>
-<li><a class="desktop" data-ink-state="menu-file" href="states/menu-file.html">Application menu · file</a><a class="compact" data-ink-state="menu-file" href="states/menu-file-compact.html">Application menu · file</a></li>
-<li><a class="desktop" data-ink-state="menu-edit" href="states/menu-edit.html">Application menu · edit</a><a class="compact" data-ink-state="menu-edit" href="states/menu-edit-compact.html">Application menu · edit</a></li>
-<li><a class="desktop" data-ink-state="menu-image" href="states/menu-image.html">Application menu · image</a><a class="compact" data-ink-state="menu-image" href="states/menu-image-compact.html">Application menu · image</a></li>
-<li><a class="desktop" data-ink-state="menu-select" href="states/menu-select.html">Application menu · select</a><a class="compact" data-ink-state="menu-select" href="states/menu-select-compact.html">Application menu · select</a></li>
-<li><a class="desktop" data-ink-state="menu-filter" href="states/menu-filter.html">Application menu · filter</a><a class="compact" data-ink-state="menu-filter" href="states/menu-filter-compact.html">Application menu · filter</a></li>
-<li><a class="desktop" data-ink-state="menu-view" href="states/menu-view.html">Application menu · view</a><a class="compact" data-ink-state="menu-view" href="states/menu-view-compact.html">Application menu · view</a></li>
-<li><a class="desktop" data-ink-state="menu-plugins" href="states/menu-plugins.html">Application menu · plugins</a><a class="compact" data-ink-state="menu-plugins" href="states/menu-plugins-compact.html">Application menu · plugins</a></li>
-<li><a class="desktop" data-ink-state="menu-window" href="states/menu-window.html">Application menu · window</a><a class="compact" data-ink-state="menu-window" href="states/menu-window-compact.html">Application menu · window</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-navigator" href="states/empty-dock-navigator.html">Empty workspace · navigator</a><a class="compact" data-ink-state="empty-dock-navigator" href="states/empty-dock-navigator-compact.html">Empty workspace · navigator</a></li>
-<li><a class="desktop" data-ink-state="dock-navigator" href="states/dock-navigator.html">Blank document · navigator</a><a class="compact" data-ink-state="dock-navigator" href="states/dock-navigator-compact.html">Blank document · navigator</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-swatches" href="states/empty-dock-swatches.html">Empty workspace · swatches</a><a class="compact" data-ink-state="empty-dock-swatches" href="states/empty-dock-swatches-compact.html">Empty workspace · swatches</a></li>
-<li><a class="desktop" data-ink-state="dock-swatches" href="states/dock-swatches.html">Blank document · swatches</a><a class="compact" data-ink-state="dock-swatches" href="states/dock-swatches-compact.html">Blank document · swatches</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-color" href="states/empty-dock-color.html">Empty workspace · color</a><a class="compact" data-ink-state="empty-dock-color" href="states/empty-dock-color-compact.html">Empty workspace · color</a></li>
-<li><a class="desktop" data-ink-state="dock-color" href="states/dock-color.html">Blank document · color</a><a class="compact" data-ink-state="dock-color" href="states/dock-color-compact.html">Blank document · color</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-character" href="states/empty-dock-character.html">Empty workspace · character</a><a class="compact" data-ink-state="empty-dock-character" href="states/empty-dock-character-compact.html">Empty workspace · character</a></li>
-<li><a class="desktop" data-ink-state="dock-character" href="states/dock-character.html">Blank document · character</a><a class="compact" data-ink-state="dock-character" href="states/dock-character-compact.html">Blank document · character</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-paragraph" href="states/empty-dock-paragraph.html">Empty workspace · paragraph</a><a class="compact" data-ink-state="empty-dock-paragraph" href="states/empty-dock-paragraph-compact.html">Empty workspace · paragraph</a></li>
-<li><a class="desktop" data-ink-state="dock-paragraph" href="states/dock-paragraph.html">Blank document · paragraph</a><a class="compact" data-ink-state="dock-paragraph" href="states/dock-paragraph-compact.html">Blank document · paragraph</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-brushes" href="states/empty-dock-brushes.html">Empty workspace · brushes</a><a class="compact" data-ink-state="empty-dock-brushes" href="states/empty-dock-brushes-compact.html">Empty workspace · brushes</a></li>
-<li><a class="desktop" data-ink-state="dock-brushes" href="states/dock-brushes.html">Blank document · brushes</a><a class="compact" data-ink-state="dock-brushes" href="states/dock-brushes-compact.html">Blank document · brushes</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-adjustments" href="states/empty-dock-adjustments.html">Empty workspace · adjustments</a><a class="compact" data-ink-state="empty-dock-adjustments" href="states/empty-dock-adjustments-compact.html">Empty workspace · adjustments</a></li>
-<li><a class="desktop" data-ink-state="dock-adjustments" href="states/dock-adjustments.html">Blank document · adjustments</a><a class="compact" data-ink-state="dock-adjustments" href="states/dock-adjustments-compact.html">Blank document · adjustments</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-layers" href="states/empty-dock-layers.html">Empty workspace · layers</a><a class="compact" data-ink-state="empty-dock-layers" href="states/empty-dock-layers-compact.html">Empty workspace · layers</a></li>
-<li><a class="desktop" data-ink-state="dock-layers" href="states/dock-layers.html">Blank document · layers</a><a class="compact" data-ink-state="dock-layers" href="states/dock-layers-compact.html">Blank document · layers</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-history" href="states/empty-dock-history.html">Empty workspace · history</a><a class="compact" data-ink-state="empty-dock-history" href="states/empty-dock-history-compact.html">Empty workspace · history</a></li>
-<li><a class="desktop" data-ink-state="dock-history" href="states/dock-history.html">Blank document · history</a><a class="compact" data-ink-state="dock-history" href="states/dock-history-compact.html">Blank document · history</a></li>
-<li><a class="desktop" data-ink-state="empty-dock-paths" href="states/empty-dock-paths.html">Empty workspace · paths</a><a class="compact" data-ink-state="empty-dock-paths" href="states/empty-dock-paths-compact.html">Empty workspace · paths</a></li>
-<li><a class="desktop" data-ink-state="dock-paths" href="states/dock-paths.html">Blank document · paths</a><a class="compact" data-ink-state="dock-paths" href="states/dock-paths-compact.html">Blank document · paths</a></li>
-<li><a class="desktop" data-ink-state="tool-marquee" href="states/tool-marquee.html">Tool variants · marquee</a><a class="compact" data-ink-state="tool-marquee" href="states/tool-marquee-compact.html">Tool variants · marquee</a></li>
-<li><a class="desktop" data-ink-state="tool-lasso" href="states/tool-lasso.html">Tool variants · lasso</a><a class="compact" data-ink-state="tool-lasso" href="states/tool-lasso-compact.html">Tool variants · lasso</a></li>
-<li><a class="desktop" data-ink-state="tool-healing" href="states/tool-healing.html">Tool variants · healing</a><a class="compact" data-ink-state="tool-healing" href="states/tool-healing-compact.html">Tool variants · healing</a></li>
-<li><a class="desktop" data-ink-state="tool-stamp" href="states/tool-stamp.html">Tool variants · stamp</a><a class="compact" data-ink-state="tool-stamp" href="states/tool-stamp-compact.html">Tool variants · stamp</a></li>
-<li><a class="desktop" data-ink-state="tool-fill" href="states/tool-fill.html">Tool variants · fill</a><a class="compact" data-ink-state="tool-fill" href="states/tool-fill-compact.html">Tool variants · fill</a></li>
-<li><a class="desktop" data-ink-state="tool-local" href="states/tool-local.html">Tool variants · local</a><a class="compact" data-ink-state="tool-local" href="states/tool-local-compact.html">Tool variants · local</a></li>
-<li><a class="desktop" data-ink-state="tool-tone" href="states/tool-tone.html">Tool variants · tone</a><a class="compact" data-ink-state="tool-tone" href="states/tool-tone-compact.html">Tool variants · tone</a></li>
-<li><a class="desktop" data-ink-state="tool-text" href="states/tool-text.html">Tool variants · text</a><a class="compact" data-ink-state="tool-text" href="states/tool-text-compact.html">Tool variants · text</a></li>
-<li><a class="desktop" data-ink-state="tool-nodes" href="states/tool-nodes.html">Tool variants · nodes</a><a class="compact" data-ink-state="tool-nodes" href="states/tool-nodes-compact.html">Tool variants · nodes</a></li>
-<li><a class="desktop" data-ink-state="tool-shape" href="states/tool-shape.html">Tool variants · shape</a><a class="compact" data-ink-state="tool-shape" href="states/tool-shape-compact.html">Tool variants · shape</a></li>
-<li><a class="desktop" data-ink-state="submenu-preferences" href="states/submenu-preferences.html">edit › 偏好設定</a><a class="compact" data-ink-state="submenu-preferences" href="states/submenu-preferences-compact.html">edit › 偏好設定</a></li>
-<li><a class="desktop" data-ink-state="submenu-path-nodes" href="states/submenu-path-nodes.html">edit › 路徑節點操作</a><a class="compact" data-ink-state="submenu-path-nodes" href="states/submenu-path-nodes-compact.html">edit › 路徑節點操作</a></li>
-<li><a class="desktop" data-ink-state="submenu-adjustments" href="states/submenu-adjustments.html">image › 既有調整項目</a><a class="compact" data-ink-state="submenu-adjustments" href="states/submenu-adjustments-compact.html">image › 既有調整項目</a></li>
-<li><a class="desktop" data-ink-state="submenu-advanced-adjustments" href="states/submenu-advanced-adjustments.html">image › 進階調整運算</a><a class="compact" data-ink-state="submenu-advanced-adjustments" href="states/submenu-advanced-adjustments-compact.html">image › 進階調整運算</a></li>
-<li><a class="desktop" data-ink-state="submenu-pixel-tools" href="states/submenu-pixel-tools.html">select › 像素選取工具</a><a class="compact" data-ink-state="submenu-pixel-tools" href="states/submenu-pixel-tools-compact.html">select › 像素選取工具</a></li>
-<li><a class="desktop" data-ink-state="submenu-selection-combine" href="states/submenu-selection-combine.html">select › 選取合併模式</a><a class="compact" data-ink-state="submenu-selection-combine" href="states/submenu-selection-combine-compact.html">select › 選取合併模式</a></li>
-<li><a class="desktop" data-ink-state="submenu-selection-modify" href="states/submenu-selection-modify.html">select › 修改選取範圍</a><a class="compact" data-ink-state="submenu-selection-modify" href="states/submenu-selection-modify-compact.html">select › 修改選取範圍</a></li>
-<li><a class="desktop" data-ink-state="submenu-basic-filters" href="states/submenu-basic-filters.html">filter › 基礎濾鏡</a><a class="compact" data-ink-state="submenu-basic-filters" href="states/submenu-basic-filters-compact.html">filter › 基礎濾鏡</a></li>
-<li><a class="desktop" data-ink-state="submenu-advanced-filters" href="states/submenu-advanced-filters.html">filter › 進階濾鏡</a><a class="compact" data-ink-state="submenu-advanced-filters" href="states/submenu-advanced-filters-compact.html">filter › 進階濾鏡</a></li>
-<li><a class="desktop" data-ink-state="submenu-multiview" href="states/submenu-multiview.html">view › 多視圖配置</a><a class="compact" data-ink-state="submenu-multiview" href="states/submenu-multiview-compact.html">view › 多視圖配置</a></li>
-<li><a class="desktop" data-ink-state="submenu-snap-targets" href="states/submenu-snap-targets.html">view › 靠齊至</a><a class="compact" data-ink-state="submenu-snap-targets" href="states/submenu-snap-targets-compact.html">view › 靠齊至</a></li>
-<li><a class="desktop" data-ink-state="submenu-guides" href="states/submenu-guides.html">view › 參考線操作</a><a class="compact" data-ink-state="submenu-guides" href="states/submenu-guides-compact.html">view › 參考線操作</a></li>
-<li><a class="desktop" data-ink-state="submenu-recipe" href="states/submenu-recipe.html">plugins › Recipe</a><span class="compact">plugins › Recipe（此寬度無此原生狀態）</span></li>
-<li><span class="desktop">file › 開啟中的文件（此寬度無此原生狀態）</span><a class="compact" data-ink-state="submenu-sessions" href="states/submenu-sessions-compact.html">file › 開啟中的文件</a></li>
-</ul></html>
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INK UI MASTER｜設計預覽</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e9eaeb;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#preview{display:block;width:100%;height:100%;border:0;background:#f4f4f4}
+#controls{position:fixed;z-index:1000;top:10px;right:12px;color:#202124}
+summary{list-style:none;cursor:pointer;user-select:none;padding:7px 11px;border:1px solid #d2d6dc;border-radius:8px;background:#fff;box-shadow:0 2px 12px #0002;font-weight:600}
+summary::-webkit-details-marker{display:none}
+#panel{margin-top:6px;width:min(325px,calc(100vw - 24px));padding:12px;background:#fff;border:1px solid #d2d6dc;border-radius:9px;box-shadow:0 8px 30px #0003;box-sizing:border-box}
+#panel p{margin:0 0 8px;color:#666;font-size:12px}
+#states{width:100%;padding:9px 6px;box-sizing:border-box;background:white;border:1px solid #bfc4ca;border-radius:5px;font:inherit}
+#actions{display:flex;gap:8px;margin-top:9px}
+button{flex:1;border:1px solid #c4c8cd;background:#f7f7f7;border-radius:5px;padding:7px;cursor:pointer;font:inherit}
+button:disabled{opacity:.4;cursor:default}
+#stateNotice{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80vw;padding:15px 22px;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 3px 16px #0002;text-align:center}
+</style></head><body>
+<iframe id="preview" title="INK UI MASTER 設計稿：擷取的可編輯 HTML 狀態" src="states/empty.html"></iframe>
+<details id="controls"><summary>UI 狀態 ▾</summary><div id="panel">
+<p>從真實 INK 抽離的靜態外觀。選取其他畫面；不執行 Native 操作。</p>
+<label for="states">設計狀態</label>
+<select id="states"><option value="empty" data-desktop="states/empty.html" data-compact="states/empty-compact.html">Empty workspace</option>
+<option value="document" data-desktop="states/document.html" data-compact="states/document-compact.html">Blank local document</option>
+<option value="focus-logo" data-desktop="states/focus-logo.html" data-compact="states/focus-logo-compact.html">First Tab · application menu</option>
+<option value="focus-customize" data-desktop="states/focus-customize.html" data-compact="states/focus-customize-compact.html">Second Tab · customize tools</option>
+<option value="dialog-new" data-desktop="states/dialog-new.html" data-compact="states/dialog-new-compact.html">New Document</option>
+<option value="dialog-customize" data-desktop="states/dialog-customize.html" data-compact="states/dialog-customize-compact.html">Customize toolbar</option>
+<option value="tool-drawing" data-desktop="states/tool-drawing.html" data-compact="states/tool-drawing-compact.html">Drawing variants</option>
+<option value="context-drawing" data-desktop="states/context-drawing.html" data-compact="states/context-drawing-compact.html">Drawing tool settings</option>
+<option value="dock-options" data-desktop="states/dock-options.html" data-compact="states/dock-options-compact.html">Navigator panel options</option>
+<option value="layer-opacity" data-desktop="states/layer-opacity.html" data-compact="states/layer-opacity-compact.html">Layer opacity</option>
+<option value="submenu-export" data-desktop="states/submenu-export.html" data-compact="states/submenu-export-compact.html">File › Export</option>
+<option value="menu-file" data-desktop="states/menu-file.html" data-compact="states/menu-file-compact.html">Application menu · file</option>
+<option value="menu-edit" data-desktop="states/menu-edit.html" data-compact="states/menu-edit-compact.html">Application menu · edit</option>
+<option value="menu-image" data-desktop="states/menu-image.html" data-compact="states/menu-image-compact.html">Application menu · image</option>
+<option value="menu-select" data-desktop="states/menu-select.html" data-compact="states/menu-select-compact.html">Application menu · select</option>
+<option value="menu-filter" data-desktop="states/menu-filter.html" data-compact="states/menu-filter-compact.html">Application menu · filter</option>
+<option value="menu-view" data-desktop="states/menu-view.html" data-compact="states/menu-view-compact.html">Application menu · view</option>
+<option value="menu-plugins" data-desktop="states/menu-plugins.html" data-compact="states/menu-plugins-compact.html">Application menu · plugins</option>
+<option value="menu-window" data-desktop="states/menu-window.html" data-compact="states/menu-window-compact.html">Application menu · window</option>
+<option value="empty-dock-navigator" data-desktop="states/empty-dock-navigator.html" data-compact="states/empty-dock-navigator-compact.html">Empty workspace · navigator</option>
+<option value="dock-navigator" data-desktop="states/dock-navigator.html" data-compact="states/dock-navigator-compact.html">Blank document · navigator</option>
+<option value="empty-dock-swatches" data-desktop="states/empty-dock-swatches.html" data-compact="states/empty-dock-swatches-compact.html">Empty workspace · swatches</option>
+<option value="dock-swatches" data-desktop="states/dock-swatches.html" data-compact="states/dock-swatches-compact.html">Blank document · swatches</option>
+<option value="empty-dock-color" data-desktop="states/empty-dock-color.html" data-compact="states/empty-dock-color-compact.html">Empty workspace · color</option>
+<option value="dock-color" data-desktop="states/dock-color.html" data-compact="states/dock-color-compact.html">Blank document · color</option>
+<option value="empty-dock-character" data-desktop="states/empty-dock-character.html" data-compact="states/empty-dock-character-compact.html">Empty workspace · character</option>
+<option value="dock-character" data-desktop="states/dock-character.html" data-compact="states/dock-character-compact.html">Blank document · character</option>
+<option value="empty-dock-paragraph" data-desktop="states/empty-dock-paragraph.html" data-compact="states/empty-dock-paragraph-compact.html">Empty workspace · paragraph</option>
+<option value="dock-paragraph" data-desktop="states/dock-paragraph.html" data-compact="states/dock-paragraph-compact.html">Blank document · paragraph</option>
+<option value="empty-dock-brushes" data-desktop="states/empty-dock-brushes.html" data-compact="states/empty-dock-brushes-compact.html">Empty workspace · brushes</option>
+<option value="dock-brushes" data-desktop="states/dock-brushes.html" data-compact="states/dock-brushes-compact.html">Blank document · brushes</option>
+<option value="empty-dock-adjustments" data-desktop="states/empty-dock-adjustments.html" data-compact="states/empty-dock-adjustments-compact.html">Empty workspace · adjustments</option>
+<option value="dock-adjustments" data-desktop="states/dock-adjustments.html" data-compact="states/dock-adjustments-compact.html">Blank document · adjustments</option>
+<option value="empty-dock-layers" data-desktop="states/empty-dock-layers.html" data-compact="states/empty-dock-layers-compact.html">Empty workspace · layers</option>
+<option value="dock-layers" data-desktop="states/dock-layers.html" data-compact="states/dock-layers-compact.html">Blank document · layers</option>
+<option value="empty-dock-history" data-desktop="states/empty-dock-history.html" data-compact="states/empty-dock-history-compact.html">Empty workspace · history</option>
+<option value="dock-history" data-desktop="states/dock-history.html" data-compact="states/dock-history-compact.html">Blank document · history</option>
+<option value="empty-dock-paths" data-desktop="states/empty-dock-paths.html" data-compact="states/empty-dock-paths-compact.html">Empty workspace · paths</option>
+<option value="dock-paths" data-desktop="states/dock-paths.html" data-compact="states/dock-paths-compact.html">Blank document · paths</option>
+<option value="tool-marquee" data-desktop="states/tool-marquee.html" data-compact="states/tool-marquee-compact.html">Tool variants · marquee</option>
+<option value="tool-lasso" data-desktop="states/tool-lasso.html" data-compact="states/tool-lasso-compact.html">Tool variants · lasso</option>
+<option value="tool-healing" data-desktop="states/tool-healing.html" data-compact="states/tool-healing-compact.html">Tool variants · healing</option>
+<option value="tool-stamp" data-desktop="states/tool-stamp.html" data-compact="states/tool-stamp-compact.html">Tool variants · stamp</option>
+<option value="tool-fill" data-desktop="states/tool-fill.html" data-compact="states/tool-fill-compact.html">Tool variants · fill</option>
+<option value="tool-local" data-desktop="states/tool-local.html" data-compact="states/tool-local-compact.html">Tool variants · local</option>
+<option value="tool-tone" data-desktop="states/tool-tone.html" data-compact="states/tool-tone-compact.html">Tool variants · tone</option>
+<option value="tool-text" data-desktop="states/tool-text.html" data-compact="states/tool-text-compact.html">Tool variants · text</option>
+<option value="tool-nodes" data-desktop="states/tool-nodes.html" data-compact="states/tool-nodes-compact.html">Tool variants · nodes</option>
+<option value="tool-shape" data-desktop="states/tool-shape.html" data-compact="states/tool-shape-compact.html">Tool variants · shape</option>
+<option value="submenu-preferences" data-desktop="states/submenu-preferences.html" data-compact="states/submenu-preferences-compact.html">edit › 偏好設定</option>
+<option value="submenu-path-nodes" data-desktop="states/submenu-path-nodes.html" data-compact="states/submenu-path-nodes-compact.html">edit › 路徑節點操作</option>
+<option value="submenu-adjustments" data-desktop="states/submenu-adjustments.html" data-compact="states/submenu-adjustments-compact.html">image › 既有調整項目</option>
+<option value="submenu-advanced-adjustments" data-desktop="states/submenu-advanced-adjustments.html" data-compact="states/submenu-advanced-adjustments-compact.html">image › 進階調整運算</option>
+<option value="submenu-pixel-tools" data-desktop="states/submenu-pixel-tools.html" data-compact="states/submenu-pixel-tools-compact.html">select › 像素選取工具</option>
+<option value="submenu-selection-combine" data-desktop="states/submenu-selection-combine.html" data-compact="states/submenu-selection-combine-compact.html">select › 選取合併模式</option>
+<option value="submenu-selection-modify" data-desktop="states/submenu-selection-modify.html" data-compact="states/submenu-selection-modify-compact.html">select › 修改選取範圍</option>
+<option value="submenu-basic-filters" data-desktop="states/submenu-basic-filters.html" data-compact="states/submenu-basic-filters-compact.html">filter › 基礎濾鏡</option>
+<option value="submenu-advanced-filters" data-desktop="states/submenu-advanced-filters.html" data-compact="states/submenu-advanced-filters-compact.html">filter › 進階濾鏡</option>
+<option value="submenu-multiview" data-desktop="states/submenu-multiview.html" data-compact="states/submenu-multiview-compact.html">view › 多視圖配置</option>
+<option value="submenu-snap-targets" data-desktop="states/submenu-snap-targets.html" data-compact="states/submenu-snap-targets-compact.html">view › 靠齊至</option>
+<option value="submenu-guides" data-desktop="states/submenu-guides.html" data-compact="states/submenu-guides-compact.html">view › 參考線操作</option>
+<option value="submenu-recipe" data-desktop="states/submenu-recipe.html" data-compact="">plugins › Recipe</option>
+<option value="submenu-sessions" data-desktop="" data-compact="states/submenu-sessions-compact.html">file › 開啟中的文件</option></select>
+<div id="actions"><button id="previous" type="button">上一個</button><button id="next" type="button">下一個</button><button id="close" type="button">隱藏選單</button></div>
+</div></details><div id="stateNotice" role="status">此寬度的正式 INK 沒有該狀態。</div>
+<script>
+(() => {
+ const pick=document.getElementById('states'),frame=document.getElementById('preview'),details=document.getElementById('controls'),notice=document.getElementById('stateNotice');
+ const opts=[...pick.options];let lastCompact;
+ const compact=()=>window.innerWidth<=760;
+ function render(){
+  const narrow=compact();
+  for(const option of opts) option.disabled=!(narrow?option.dataset.compact:option.dataset.desktop);
+  if(pick.selectedOptions[0]?.disabled) pick.value='empty';
+  const option=pick.selectedOptions[0],path=narrow?option.dataset.compact:option.dataset.desktop;
+  notice.style.display=path?'none':'block';
+  if(path && frame.getAttribute('src')!==path) frame.setAttribute('src',path);
+  const index=opts.indexOf(option);
+  document.getElementById('previous').disabled=!opts.slice(0,index).some(x=>!x.disabled);
+  document.getElementById('next').disabled=!opts.slice(index+1).some(x=>!x.disabled);
+  lastCompact=narrow;
+ }
+ pick.addEventListener('change',render);
+ for(const [id,delta] of [['previous',-1],['next',1]]){
+  document.getElementById(id).addEventListener('click',()=>{
+   let i=pick.selectedIndex+delta;
+   while(i>=0&&i<opts.length&&opts[i].disabled)i+=delta;
+   if(i>=0&&i<opts.length){pick.selectedIndex=i;render()}
+  });
+ }
+ document.getElementById('close').addEventListener('click',()=>details.open=false);
+ window.addEventListener('resize',()=>{if(lastCompact!==compact())render()});
+ render();
+})();
+</script></body></html>
