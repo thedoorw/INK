@@ -198,10 +198,20 @@
   }
   function hsv(h,s,v){const c=v*s,x=c*(1-Math.abs(h/60%2-1)),m=v-c;const a=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return '#'+a.map(n=>Math.round((n+m)*255).toString(16).padStart(2,'0')).join('')}
   let hue=0;
+  function setHue(value,b=$('.ps-native-hue')){
+    if(!b||b.getAttribute('aria-disabled')==='true')return;
+    hue=clamp(Math.round(value),0,360);
+    const y=1-hue/360,indicator=$('.ps-native-hue-indicator',b);
+    b.setAttribute('aria-valuenow',String(hue));
+    // The captured vertical strip runs 360° at the top and 0° at the bottom.
+    // Keep the 11px arrow inside the track at both endpoints.
+    if(indicator)indicator.style.top='calc('+(y*100).toFixed(4)+'% + '+(5.5*(1-2*y)).toFixed(3)+'px)';
+    $('.color-plane')?.style.setProperty('--hue','hsl('+hue+' 100% 50%)');
+  }
   function colorPointer(e,b){
     if(b.getAttribute('aria-disabled')==='true')return;
     const r=b.getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width,0,1),y=clamp((e.clientY-r.top)/r.height,0,1);
-    if(b.matches('.ps-native-hue')){hue=clamp((1-y)*360,0,359);b.setAttribute('aria-valuenow',String(Math.round(hue)));$('.ps-native-hue-indicator',b).style.top=(y*100)+'%';$('.color-plane')?.style.setProperty('--hue','hsl('+hue+' 100% 50%)')}
+    if(b.matches('.ps-native-hue'))setHue((1-y)*360,b)
     else {colors.fg=hsv(hue,x,1-y);const marker=$('.color-plane-marker',b);if(marker){marker.style.left=(x*100)+'%';marker.style.top=(y*100)+'%';marker.style.background=colors.fg};paintColors()}
   }
   function zoom(value){
@@ -225,15 +235,24 @@
   function filePreview(command,label){
     const opening=['open','open-location'].includes(command),importing=command==='import-image',exporting=command.startsWith('export:');
     localDialog(label, (importing?'':'<label>位置 <select name="location"><option>這台裝置</option><option>Google Drive（示意）</option></select></label>')+
-      (opening||importing?'<label data-local>選擇檔案 <input type="file" name="file"></label><label data-drive hidden>選擇作品 <select name="work"><option>示意作品 A4</option></select></label>':'<label>名稱 <input name="name" value="示意文件 A4'+(exporting?'.'+command.split(':')[1]:'')+'"></label>'),()=>{if(opening)setDocument(true);note(label+'完成（設計示意）')});
-    const d=$('#inkDesignLocalDialog'),loc=$('[name="location"]',d);loc?.addEventListener('change',()=>{const l=$('[data-local]',d),r=$('[data-drive]',d);if(l&&r){l.hidden=loc.selectedIndex!==0;r.hidden=loc.selectedIndex===0}})
+      (opening||importing?'<label data-local>選擇檔案 <input type="file" name="file" required'+(importing?' accept="image/*"':'')+'></label><label data-drive hidden>選擇作品 <select name="work"><option>示意作品 A4</option></select></label>':'<label>名稱 <input name="name" required value="示意文件 A4'+(exporting?'.'+command.split(':')[1]:'')+'"></label>'),()=>{if(opening)setDocument(true);note(label+'完成（設計示意）')});
+    const d=$('#inkDesignLocalDialog'),loc=$('[name="location"]',d),file=$('[name="file"]',d);
+    if(loc&&file){const refresh=()=>{const local=loc.selectedIndex===0,l=$('[data-local]',d),r=$('[data-drive]',d);l.hidden=!local;r.hidden=local;file.required=local};loc.addEventListener('change',refresh);refresh()}
   }
   function recipe(command){
     const importing=command==='recipe-workflow';localDialog(importing?'匯入 Recipe':'選擇既有 Recipe',
-      (importing?'<label>選擇來源檔 <input type="file" data-recipe-file></label><label>來源格式 <select data-recipe-format><option>請選擇</option><option>Photoshop Action</option><option>Illustrator JSX</option><option>Figma Skill</option><option>Canva 資料集</option></select></label>':'<label>既有 Recipe <select data-recipe-existing><option value="">請選擇</option><option>A4 版面（示意）</option></select></label>')+'<p data-recipe-preview aria-live="polite"></p><label><input type="checkbox" data-recipe-approve disabled> 核准執行（示意）</label>',()=>note('Recipe 執行完成（設計示意）'));
-    const d=$('#inkDesignLocalDialog'),confirm=$('[value="confirm"]',d),source=$('[data-recipe-file],[data-recipe-existing]',d),approve=$('[data-recipe-approve]',d),format=$('[data-recipe-format]',d);confirm.disabled=true;
-    const update=()=>{const name=importing?source.files[0]?.name:source.value;const ok=!!name&&(!importing||format.selectedIndex>0)&&doc();$('[data-recipe-preview]',d).textContent=name?'預覽（示意）：'+name:'';approve.disabled=!ok;approve.checked=false;confirm.disabled=true};
-    source.addEventListener('change',update);format?.addEventListener('change',update);approve.addEventListener('change',()=>confirm.disabled=!approve.checked)
+      (importing?'<label>選擇來源檔 <input type="file" data-recipe-file></label><label data-recipe-fallback hidden>來源格式 <select data-recipe-format><option value="">請選擇</option><option>Photoshop Action</option><option>Illustrator JSX</option><option>Figma Skill</option><option>Canva 資料集</option></select></label>':'<label>既有 Recipe <select data-recipe-existing><option value="">請選擇</option><option>A4 版面（示意）</option></select></label>')+'<p data-recipe-preview aria-live="polite"></p><label><input type="checkbox" data-recipe-approve disabled> 核准執行（示意）</label>',()=>note('Recipe 執行完成（設計示意）'));
+    const d=$('#inkDesignLocalDialog'),confirm=$('[value="confirm"]',d),source=$('[data-recipe-file],[data-recipe-existing]',d),approve=$('[data-recipe-approve]',d),format=$('[data-recipe-format]',d),fallback=$('[data-recipe-fallback]',d);confirm.disabled=true;
+    const update=()=>{
+      const name=importing?source.files[0]?.name:source.value;
+      const detected=importing&&name&&{'.atn':'Photoshop Action','.jsx':'Illustrator JSX'}[name.match(/\.[^.]+$/)?.[0].toLowerCase()];
+      if(fallback)fallback.hidden=!importing||!name||!!detected;
+      const resolved=importing?(detected||(!fallback.hidden&&format.selectedIndex>0?format.value:'')):'INK Recipe';
+      const ok=!!name&&!!resolved&&doc();
+      $('[data-recipe-preview]',d).textContent=name?(resolved?'預覽（示意）：'+name+' · '+resolved:'請選擇來源格式'):'';
+      approve.disabled=!ok;approve.checked=false;confirm.disabled=true;
+    };
+    source.addEventListener('change',()=>{if(format)format.selectedIndex=0;update()});format?.addEventListener('change',update);approve.addEventListener('change',()=>confirm.disabled=!approve.checked||!doc())
   }
   function branding(){
     hideMenu();dismiss();const v=window.INK_DESIGN_BRANDING_VIEW?.({ownerUpload:'#',accept:'image/*'});if(!v)return;
@@ -366,6 +385,15 @@
   document.addEventListener('pointermove',e=>{if(!drag)return;const {kind,b}=drag;if(kind==='color')colorPointer(e,b);else if(kind==='separator'){if(b.id==='dockResizer')resizeDock(drag.width+drag.x-e.clientX);else resizeSplit(b,drag.heights,e.clientY-drag.y)}else if(kind==='tab'&&Math.abs(e.clientX-drag.x)>5){drag.moved=true;b.style.transform='translateX('+(e.clientX-drag.x)+'px)'}});
   for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{clearTimeout(holdTimer);if(!drag)return;const {kind,b,moved}=drag;if(kind==='tab'){b.style.transform='';if(moved&&type==='pointerup'){const row=b.closest('.tab-row'),peer=$$('.tab',row).filter(x=>x!==b).sort((a,c)=>Math.abs(a.getBoundingClientRect().left-e.clientX)-Math.abs(c.getBoundingClientRect().left-e.clientX))[0];if(peer){const r=peer.getBoundingClientRect();e.clientX<r.left+r.width/2?peer.before(b):peer.after(b)}suppressClick=true}}drag=null});
   document.addEventListener('contextmenu',e=>{const b=e.target.closest('.tool-button[data-group]');if(b&&!b.disabled&&tools(b.dataset.group,b))e.preventDefault()});
+  // Old MASTER opens categories and submenus as the mouse traverses the menu.
+  // Do not steal focus from click/keyboard navigation, or use touch/pen hover.
+  document.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='mouse')return;
+    const m=$('#mainMenu');if(!m||m.hidden)return;
+    const b=e.target.closest('.menu-category,[data-submenu]');if(!b||!m.contains(b))return;
+    if(b.matches('.menu-category')&&b.dataset.category!==currentCategory)menu(b.dataset.category,null,false);
+    else if(b.matches('[data-submenu]')&&!b.disabled&&b.getAttribute('aria-expanded')!=='true')menu(currentCategory,b.dataset.submenu,false);
+  });
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.matches(':disabled'))return;
     if(b.id==='logoButton'){if($('#mainMenu')?.hidden)menu(currentCategory);else hideMenu();return}
@@ -421,6 +449,11 @@
   function moveFocus(list,from,key){if(!list.length)return;const i=list.indexOf(from),next=key==='Home'?0:key==='End'?list.length-1:(i+(['ArrowRight','ArrowDown'].includes(key)?1:list.length-1))%list.length;list[next].focus({preventScroll:true})}
   document.addEventListener('keydown',e=>{
     const b=e.target,key=e.key,m=$('#mainMenu'),t=$('#toolGroupMenu');
+    if(b.matches('.ps-native-hue')&&['ArrowUp','ArrowDown','Home','End'].includes(key)){
+      e.preventDefault();
+      setHue(key==='Home'?0:key==='End'?360:(hue+(key==='ArrowDown'?5:-5)+360)%360,b);
+      return;
+    }
     if(key==='Escape'){if(t?.matches(':popover-open')){e.preventDefault();closeTools(true)}else if(m&&!m.hidden){e.preventDefault();hideMenu(true)}else if($('.panel-menu:not([hidden])')){const prev=$('.panel-menu-trigger[aria-expanded="true"]');closePanelMenus();prev?.focus()}return}
     if(b.matches('.tool-button[data-group]')&&['ArrowDown','ArrowUp'].includes(key)&&b.hasAttribute('aria-haspopup')){if(tools(b.dataset.group,b))e.preventDefault();return}
     if(t?.matches(':popover-open')&&t.contains(b)&&['ArrowDown','ArrowUp','Home','End'].includes(key)){e.preventDefault();moveFocus($$('.drawing-tool-option:not(:disabled)',t),b,key);return}
