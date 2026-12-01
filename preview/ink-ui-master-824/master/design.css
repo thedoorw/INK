@@ -1,1 +1,24 @@
 /* Shared presentation overrides for every state. */
+
+/* #824 document-only design projection of the blank Native 210×297 mm paper.
+   The source Canvas/Renderer and document pixels stay opaque. The 55px vertical
+   fit gutter, 210:297 ratio, gray stage and white paper follow pinned Native UI.
+   733px compact fits inside its 468px-tall workspace, never over the Dock. */
+.ink-design-document-stage {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  container-type:inline-size;
+  background:#d7d7d7;
+  pointer-events:none;
+}
+.ink-design-document-paper {
+  box-sizing:border-box;
+  height:min(calc(100% - 110px),calc((100cqw - 64px) * 1.4142857143));
+  aspect-ratio:210 / 297;
+  background:#fff;
+  border:1px solid #bbb;
+  box-shadow:0 1px 4px #0002;
+}
