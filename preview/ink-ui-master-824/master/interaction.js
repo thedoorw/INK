@@ -19,14 +19,14 @@
   }
   const colors={fg:readSwatch('fg','#000000'),bg:readSwatch('bg','#ffffff')};
   let toolbarDraft=null, toolbarPreferences=null;
-  let currentGroup=$('.tool-button.active')?.dataset.group||'drawing', currentCategory=$('.menu-category.active')?.dataset.category||'file', toolOpener=null, noteTimer, holdTimer, suppressClick=false;
+  let currentGroup=$('.tool-button.active')?.dataset.group||'drawing', currentCategory=$('.menu-category.active')?.dataset.category||'file', toolOpener=null, noteTimer, holdTimer, suppressClick=false, hoverOpenedSubmenu=null;
   const chosen=new Map(), panelCache=new Map(), contextCache=new Map();
   function note(message){
     let el=$('#inkDesignNotice');
     if(!el){el=document.createElement('div');el.id='inkDesignNotice';el.setAttribute('role','status');Object.assign(el.style,{position:'fixed',bottom:'12px',left:'50%',transform:'translateX(-50%)',zIndex:'10000',padding:'8px 14px',background:'var(--panel-bg,#292929)',color:'#eee',border:'1px solid #777',borderRadius:'4px',pointerEvents:'none'});document.body.append(el)}
     el.textContent=message;el.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>el.hidden=true,2800);
   }
-  function hideMenu(focus=false){const m=$('#mainMenu');if(m)m.hidden=true;$('#logoButton')?.setAttribute('aria-expanded','false');if(focus)$('#logoButton')?.focus()}
+  function hideMenu(focus=false){hoverOpenedSubmenu=null;const m=$('#mainMenu');if(m)m.hidden=true;$('#logoButton')?.setAttribute('aria-expanded','false');if(focus)$('#logoButton')?.focus()}
   function subTemplate(label,category){
     // Select only the captured branch for the active responsive presentation.
     for(const key of Object.keys(data.submenu)){
@@ -469,14 +469,23 @@
     if(e.pointerType!=='mouse')return;
     const m=$('#mainMenu');if(!m||m.hidden)return;
     const b=e.target.closest('.menu-category,[data-submenu]');if(!b||!m.contains(b))return;
-    if(b.matches('.menu-category')&&b.dataset.category!==currentCategory)menu(b.dataset.category,null,false);
-    else if(b.matches('[data-submenu]')&&!b.disabled&&b.getAttribute('aria-expanded')!=='true')menu(currentCategory,b.dataset.submenu,false);
+    if(b.matches('.menu-category')&&b.dataset.category!==currentCategory){hoverOpenedSubmenu=null;menu(b.dataset.category,null,false)}
+    else if(b.matches('[data-submenu]')&&!b.disabled&&b.getAttribute('aria-expanded')!=='true'){
+      hoverOpenedSubmenu={category:currentCategory,label:b.dataset.submenu};
+      menu(currentCategory,b.dataset.submenu,false);
+    }
   });
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.matches(':disabled'))return;
     if(b.id==='logoButton'){if($('#mainMenu')?.hidden)menu(currentCategory);else hideMenu();return}
     if(b.matches('.menu-category')){menu(b.dataset.category);return}
-    if(b.matches('[data-submenu]')){menu(currentCategory,b.getAttribute('aria-expanded')==='true'?null:b.dataset.submenu);return}
+    if(b.matches('[data-submenu]')){
+      const expanded=b.getAttribute('aria-expanded')==='true',recentMouseHover=(e.pointerType==='mouse'||(!e.pointerType&&e.detail>0))&&expanded&&
+        hoverOpenedSubmenu?.category===currentCategory&&hoverOpenedSubmenu.label===b.dataset.submenu;
+      hoverOpenedSubmenu=null;
+      if(!recentMouseHover)menu(currentCategory,expanded?null:b.dataset.submenu);
+      return;
+    }
     if(b.matches('[data-command]')){command(b);return}
     if(b.matches('.tool-button[data-group]')){if(suppressClick){suppressClick=false;return}chooseTool(b);closeTools();return}
     if(b.matches('.drawing-tool-option')){selectVariant(b);return}
