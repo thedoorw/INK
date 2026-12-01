@@ -19,14 +19,14 @@
   }
   const colors={fg:readSwatch('fg','#000000'),bg:readSwatch('bg','#ffffff')};
   let toolbarDraft=null, toolbarPreferences=null;
-  let currentGroup=$('.tool-button.active')?.dataset.group||'drawing', currentCategory=$('.menu-category.active')?.dataset.category||'file', toolOpener=null, noteTimer, holdTimer, suppressClick=false, hoverOpenedSubmenu=null;
+  let currentGroup=$('.tool-button.active')?.dataset.group||'drawing', currentCategory=$('.menu-category.active')?.dataset.category||'file', toolOpener=null, noteTimer, holdTimer, suppressClick=false, hoverOpenedSubmenu=null, hoverBlockedSubmenu=null;
   const chosen=new Map(), panelCache=new Map(), contextCache=new Map();
   function note(message){
     let el=$('#inkDesignNotice');
     if(!el){el=document.createElement('div');el.id='inkDesignNotice';el.setAttribute('role','status');Object.assign(el.style,{position:'fixed',bottom:'12px',left:'50%',transform:'translateX(-50%)',zIndex:'10000',padding:'8px 14px',background:'var(--panel-bg,#292929)',color:'#eee',border:'1px solid #777',borderRadius:'4px',pointerEvents:'none'});document.body.append(el)}
     el.textContent=message;el.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>el.hidden=true,2800);
   }
-  function hideMenu(focus=false){hoverOpenedSubmenu=null;const m=$('#mainMenu');if(m)m.hidden=true;$('#logoButton')?.setAttribute('aria-expanded','false');if(focus)$('#logoButton')?.focus()}
+  function hideMenu(focus=false){hoverOpenedSubmenu=null;hoverBlockedSubmenu=null;const m=$('#mainMenu');if(m)m.hidden=true;$('#logoButton')?.setAttribute('aria-expanded','false');if(focus)$('#logoButton')?.focus()}
   function subTemplate(label,category){
     // Select only the captured branch for the active responsive presentation.
     for(const key of Object.keys(data.submenu)){
@@ -465,12 +465,19 @@
   document.addEventListener('contextmenu',e=>{const b=e.target.closest('.tool-button[data-group]');if(b&&!b.disabled&&tools(b.dataset.group,b))e.preventDefault()});
   // Old MASTER opens categories and submenus as the mouse traverses the menu.
   // Do not steal focus from click/keyboard navigation, or use touch/pen hover.
+  document.addEventListener('pointermove',e=>{
+    if(e.pointerType==='mouse'&&hoverBlockedSubmenu&&
+      Math.hypot(e.clientX-hoverBlockedSubmenu.x,e.clientY-hoverBlockedSubmenu.y)>8)hoverBlockedSubmenu=null;
+  });
   document.addEventListener('pointerover',e=>{
     if(e.pointerType!=='mouse')return;
     const m=$('#mainMenu');if(!m||m.hidden)return;
     const b=e.target.closest('.menu-category,[data-submenu]');if(!b||!m.contains(b))return;
-    if(b.matches('.menu-category')&&b.dataset.category!==currentCategory){hoverOpenedSubmenu=null;menu(b.dataset.category,null,false)}
+    if(b.matches('.menu-category')&&b.dataset.category!==currentCategory){hoverOpenedSubmenu=null;hoverBlockedSubmenu=null;menu(b.dataset.category,null,false)}
     else if(b.matches('[data-submenu]')&&!b.disabled&&b.getAttribute('aria-expanded')!=='true'){
+      // Closing a submenu replaces its DOM node under the stationary pointer.
+      // That replacement is not a fresh hover intent; wait for real movement.
+      if(hoverBlockedSubmenu?.category===currentCategory&&hoverBlockedSubmenu.label===b.dataset.submenu)return;
       hoverOpenedSubmenu={category:currentCategory,label:b.dataset.submenu};
       menu(currentCategory,b.dataset.submenu,false);
     }
@@ -478,12 +485,15 @@
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.matches(':disabled'))return;
     if(b.id==='logoButton'){if($('#mainMenu')?.hidden)menu(currentCategory);else hideMenu();return}
-    if(b.matches('.menu-category')){menu(b.dataset.category);return}
+    if(b.matches('.menu-category')){hoverOpenedSubmenu=null;hoverBlockedSubmenu=null;menu(b.dataset.category);return}
     if(b.matches('[data-submenu]')){
       const expanded=b.getAttribute('aria-expanded')==='true',recentMouseHover=(e.pointerType==='mouse'||(!e.pointerType&&e.detail>0))&&expanded&&
         hoverOpenedSubmenu?.category===currentCategory&&hoverOpenedSubmenu.label===b.dataset.submenu;
       hoverOpenedSubmenu=null;
-      if(!recentMouseHover)menu(currentCategory,expanded?null:b.dataset.submenu);
+      if(!recentMouseHover){
+        hoverBlockedSubmenu=expanded?{category:currentCategory,label:b.dataset.submenu,x:e.clientX,y:e.clientY}:null;
+        menu(currentCategory,expanded?null:b.dataset.submenu);
+      }
       return;
     }
     if(b.matches('[data-command]')){command(b);return}
