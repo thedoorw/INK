@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INK #824 · 3-width iframe QA</title>
+<style>
+  :root{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#17202a;background:#eef1f5}
+  *{box-sizing:border-box}
+  body{margin:0;overflow:auto}
+  header{padding:20px 24px 0}
+  h1{font-size:20px;margin:0 0 8px}
+  header p{font-size:13px;color:#465368;margin:0}
+  main{display:grid;gap:24px;padding:24px;width:max-content}
+  section{width:max-content;background:white;border:1px solid #cbd2dc;border-radius:8px;padding:12px;box-shadow:0 2px 8px #192a4012}
+  .lane-head{display:flex;align-items:center;gap:14px;margin-bottom:10px;min-height:28px}
+  .lane-head h2{font-size:15px;margin:0}
+  .lane-head label{display:flex;align-items:center;gap:6px;font-size:13px}
+  select{font:inherit;padding:3px 7px}
+  output{font:12px/1.3 ui-monospace,monospace;color:#465368}
+  .frame-outline{width:max-content;border:1px solid #8e99a8;background:#fff}
+  iframe{display:block;border:0;height:900px;background:white}
+</style>
+</head>
+<body>
+<header>
+  <h1>INK #824 · 3-width isolated iframe QA</h1>
+  <p>僅供研究候選驗收；三欄各自載入獨立 HTML。窄視窗允許橫向捲動，不縮放 iframe 寬度。</p>
+</header>
+<main>
+  <section class="lane" data-width="1024">
+    <div class="lane-head"><h2>Desktop · 1024 × 900</h2><label>狀態 <select aria-label="1024 狀態"><option value="empty">Empty</option><option value="document">Document</option></select></label><output role="status" aria-live="polite">載入中</output></div>
+    <div class="frame-outline"><iframe id="frame-1024" title="1024px desktop INK draft" src="../master/states/empty.html" width="1024" height="900" loading="eager"></iframe></div>
+  </section>
+  <section class="lane" data-width="1280">
+    <div class="lane-head"><h2>Desktop · 1280 × 900</h2><label>狀態 <select aria-label="1280 狀態"><option value="empty">Empty</option><option value="document">Document</option></select></label><output role="status" aria-live="polite">載入中</output></div>
+    <div class="frame-outline"><iframe id="frame-1280" title="1280px desktop INK draft" src="../master/states/empty.html" width="1280" height="900" loading="eager"></iframe></div>
+  </section>
+  <section class="lane" data-width="733">
+    <div class="lane-head"><h2>Compact · 733 × 900</h2><label>狀態 <select aria-label="733 狀態"><option value="empty">Empty</option><option value="document">Document</option></select></label><output role="status" aria-live="polite">載入中</output></div>
+    <div class="frame-outline"><iframe id="frame-733" title="733px compact INK draft" src="../master/states/empty-compact.html" width="733" height="900" loading="eager"></iframe></div>
+  </section>
+</main>
+<script>
+(() => {
+  for(const lane of document.querySelectorAll('.lane')){
+    const expected=Number(lane.dataset.width),frame=lane.querySelector('iframe');
+    const select=lane.querySelector('select'),status=lane.querySelector('output');
+    const report=()=>{
+      try{
+        const actual=frame.contentWindow.innerWidth;
+        const state=frame.contentWindow.document.readyState;
+        const pass=actual===expected&&state==='complete';
+        status.textContent=(pass?'PASS':'CHECK')+' · innerWidth '+actual+'px / '+expected+'px · '+state;
+        status.dataset.result=pass?'PASS':'CHECK';
+      }catch(error){status.textContent='NOT_RUN · iframe 尚未可讀';status.dataset.result='NOT_RUN'}
+    };
+    select.addEventListener('change',()=>{
+      status.textContent='載入中';status.dataset.result='LOADING';
+      frame.src='../master/states/'+select.value+(expected<=760?'-compact':'')+'.html';
+    });
+    frame.addEventListener('load',report);
+    if(frame.contentDocument?.readyState==='complete')report();
+  }
+})();
+</script>
+</body>
+</html>
