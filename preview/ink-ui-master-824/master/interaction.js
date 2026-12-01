@@ -9,7 +9,16 @@
   const doc=()=>$('#app')?.dataset.documentActive==='true';
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   const setPressed=(b,on)=>b?.setAttribute('aria-pressed',String(on));
-  const colors={fg:'#000000',bg:'#ffffff'};
+  // Preserve the captured starting state without repainting the acceptance snapshots.
+  function readSwatch(key,fallback){
+    const n=$('#colorState .'+key);
+    const v=n?.style.backgroundColor||n?.style.background||'';
+    if(/^#[0-9a-f]{6}$/i.test(v))return v.toLowerCase();
+    const m=v.match(/rgba?\(\s*(\d+)[, ]+\s*(\d+)[, ]+\s*(\d+)/i);
+    return m?'#'+m.slice(1,4).map(x=>clamp(Number(x),0,255).toString(16).padStart(2,'0')).join(''):fallback;
+  }
+  const colors={fg:readSwatch('fg','#000000'),bg:readSwatch('bg','#ffffff')};
+  let toolbarDraft=null, toolbarPreferences=null;
   let currentGroup=$('.tool-button.active')?.dataset.group||'drawing', currentCategory=$('.menu-category.active')?.dataset.category||'file', toolOpener=null, noteTimer, holdTimer, suppressClick=false;
   const chosen=new Map(), panelCache=new Map(), contextCache=new Map();
   function note(message){
@@ -94,6 +103,12 @@
       if(pending.length){const more=document.createElement('button');more.type='button';more.className='context-drawing-more';more.textContent='更多';more.setAttribute('aria-controls','toolOptionsMore');more.setAttribute('aria-expanded','false');const pop=document.createElement('div');pop.id='toolOptionsMore';pop.className='context-more-menu';pop.setAttribute('popover','auto');pop.setAttribute('aria-label','舊稿待補控制');const fs=document.createElement('fieldset');fs.disabled=true;for(const f of pending)fs.append(field(f,true));pop.append(fs);host.append(more,pop)}
       next.append(host);
     }
+    // The legacy table is a preview-only fallback; keep its shape selection
+    // consistent with the selected real tool variant rather than its old default.
+    if(group==='shape'){
+      const mode=$('select[aria-label="形狀"]',next),shapeNames={line:'直線',arrow:'箭頭',rect:'矩形',ellipse:'橢圓',triangle:'三角形'};
+      if(mode){const selected=shapeNames[variant]||label;if([...mode.options].some(x=>x.value===selected))mode.value=selected}
+    }
     next.dataset.designContext=cacheKey;next.hidden=!$('#contextToggle')?.matches('[aria-expanded="true"]');ctx.replaceWith(next);
   }
   function chooseTool(button,variant){
@@ -119,13 +134,17 @@
     if(variant){const t=template('tool',group),v=t&&$('[data-variant="'+esc(variant)+'"]',parse(t));if(v&&!v.disabled){toolOpener=button;selectVariant(v);return}}
     chooseTool(button)
   }
-  function dismiss(){const d=$('#nativeFunctionDialog dialog,dialog.ink-toolbar-customize,#inkDesignLocalDialog');if(d?.open)d.close();$('#nativeFunctionDialog')?.remove();$('dialog.ink-toolbar-customize')?.remove();$('#inkDesignLocalDialog')?.remove();$('#inkDesignBranding')?.remove()}
+  function dismiss(){
+    const d=$('#nativeFunctionDialog dialog,dialog.ink-toolbar-customize,#inkDesignLocalDialog');
+    if(toolbarDraft){applyToolbarLayout(toolbarDraft.before);toolbarDraft=null}
+    if(d?.open)d.close();$('#nativeFunctionDialog')?.remove();$('dialog.ink-toolbar-customize')?.remove();$('#inkDesignLocalDialog')?.remove();$('#inkDesignBranding')?.remove()
+  }
   function dialog(name){
     const markup=template('dialog',name);if(!markup)return false;
     hideMenu();closeTools();dismiss();
     const section=parse(markup);$('#shell').append(section);
     const d=section.matches('dialog')?section:section.querySelector('dialog');
-    if(d){d.removeAttribute('data-ink-preview-modal');d.removeAttribute('open');d.showModal?.()}
+    if(d){d.removeAttribute('data-ink-preview-modal');d.removeAttribute('open');d.showModal?.();if(name==='customize')beginToolbar(d)}
     return true;
   }
   function setDocument(on){
@@ -133,7 +152,9 @@
     const old=$('#shell'),double=old.classList.contains('rail-double'),logo=$('#logoButton')?.textContent;
     const next=parse(markup);old.replaceWith(next);$('#app')?.setAttribute('data-document-active',String(on));
     if(double)next.classList.add('rail-double');if(logo&&$('#logoButton'))$('#logoButton').textContent=logo;
-    panelCache.clear();contextCache.clear();chosen.clear();currentGroup='drawing';hideMenu();$('#logoButton')?.focus({preventScroll:true});
+    panelCache.clear();contextCache.clear();chosen.clear();currentGroup='drawing';
+    if(toolbarPreferences)applyToolbarLayout(toolbarPreferences);
+    syncRailColorHitTargets();paintColors();hideMenu();$('#logoButton')?.focus({preventScroll:true});
   }
   function activateDock(key){
     const button=$('.tab[data-tab="'+esc(key)+'"]'),zone=button?.closest('.dock-zone');if(!zone)return false;
@@ -161,10 +182,17 @@
     for(const a of $$('[data-expand]',dock)){const active=dock.dataset.expanded===a.dataset.expand;a.setAttribute('aria-expanded',String(active));a.textContent=active?'還原三區':'展開'+($('.tab[aria-selected="true"]',a.closest('.dock-zone'))?.textContent||'')+'面板區'}
     closePanelMenus();$('.panel-menu-trigger',b.closest('.dock-zone'))?.focus()
   }
+  function syncRailColorHitTargets(){
+    // In the captured double rail the color-state button overlaps the swap
+    // button's center by 14×10px. Raise the two smaller actions above that hit
+    // box after a design toggle, without changing any capture CSS/markup.
+    const double=$('#shell')?.classList.contains('rail-double');
+    for(const b of $$('#swapColors,#resetColors'))b.style.zIndex=double?'1':'';
+  }
   function paintColors(){
     for(const [key,name] of [['fg','Foreground'],['bg','Background']]){
-      const sw=$('#colorState .'+key);if(sw)sw.style.background=colors[key];
-      const inp=$('input[aria-label="'+name+'"]');if(inp){inp.value=colors[key];inp.parentElement.style.backgroundColor=colors[key]}
+      for(const sw of $$('#colorState .'+key))sw.style.background=colors[key];
+      for(const inp of $$('input[aria-label="'+name+'"]')){inp.value=colors[key];inp.parentElement.style.backgroundColor=colors[key]}
     }
     for(const b of $$('[data-color]'))setPressed(b,b.dataset.color.toLowerCase()===colors.fg.toLowerCase());
   }
@@ -239,15 +267,88 @@
     if(w&&h&&info)info.textContent=w.value+' × '+h.value+' '+(units?.value||'mm')+' · '+(Number(w.value)>Number(h.value)?'landscape':'portrait');
   }
   function more(b){const p=$('#toolOptionsMore');if(!p)return;const on=!p.matches(':popover-open');if(on){const r=b.getBoundingClientRect();p.style.left=clamp(r.left,8,innerWidth-220)+'px';p.style.top='8px';p.showPopover();p.style.top=Math.max(8,r.top-p.offsetHeight-6)+'px'}else p.hidePopover();b.setAttribute('aria-expanded',String(on))}
-  function toolbar(b){
-    const a=b.dataset.tbAction,row=b.closest('.ink-toolbar-customize-row');
-    if(a==='apply'){dismiss();return}
-    if(a==='reset'){const orig=parse(template('dialog','customize'));const old=$('dialog.ink-toolbar-customize');old?.close();old?.replaceWith(orig);orig.removeAttribute('open');orig.showModal();return}
-    if(['save','load'].includes(a)){note('工具列預設：僅設計示意，不讀寫正式設定');return}
-    if(!row)return;
-    if(a==='up'||a==='down'){const other=a==='up'?row.previousElementSibling:row.nextElementSibling;if(other?.matches('.ink-toolbar-customize-row')){a==='up'?other.before(row):other.after(row);const cell=$('.tool-button[data-group="'+esc(b.dataset.tbId)+'"]')?.closest('.tool-cell'),peer=a==='up'?cell?.previousElementSibling:cell?.nextElementSibling;if(cell&&peer){a==='up'?peer.before(cell):peer.after(cell)}}}
-    if(a==='hide'){row.hidden=true;const tool=$('.tool-button[data-group="'+esc(b.dataset.tbId)+'"]');if(tool)tool.closest('.tool-cell').hidden=true}
+  // Toolbar customization is a cancellable design transaction. The rail can
+  // preview edits live; Cancel/close/Escape restore the exact saved order and
+  // visibility. Apply is the only operation that updates committed settings.
+  function readToolbarLayout(){
+    const cells=$$('.tool-area > .tool-cell'),key=c=>$('.tool-button[data-group]',c)?.dataset.group;
+    return {visible:cells.filter(c=>!c.hidden).map(key).filter(Boolean),extra:cells.filter(c=>c.hidden).map(key).filter(Boolean)};
   }
+  function cloneLayout(v){return {visible:[...v.visible],extra:[...v.extra]}}
+  function applyToolbarLayout(layout){
+    const area=$('.tool-area');if(!area)return;
+    const cells=new Map($$('.tool-cell',area).map(c=>[$('.tool-button[data-group]',c)?.dataset.group,c]));
+    for(const [ids,hidden] of [[layout.visible,false],[layout.extra,true]])for(const id of ids){
+      const c=cells.get(id);if(c){area.append(c);c.hidden=hidden}
+    }
+  }
+  function defaultToolbarLayout(){
+    const source=parse(template('dialog','customize'));
+    const visible=$$('[data-tb-list="visible"] .ink-toolbar-customize-row',source).map(r=>$('[data-tb-id]',r)?.dataset.tbId).filter(Boolean);
+    const extra=$$('[data-tb-list="extra"] .ink-toolbar-customize-row',source).map(r=>$('[data-tb-id]',r)?.dataset.tbId).filter(Boolean);
+    return {visible,extra};
+  }
+  function renderToolbarDialog(d,layout,focusId=null,focusAction=null){
+    if(!d)return;
+    const source=parse(template('dialog','customize'));
+    const originals=new Map($$('.ink-toolbar-customize-row',source).map(r=>[$('[data-tb-id]',r)?.dataset.tbId,r]));
+    for(const [kind,ids] of [['visible',layout.visible],['extra',layout.extra]]){
+      const list=$('[data-tb-list="'+kind+'"]',d);
+      const scrolled=list.scrollTop;list.replaceChildren();
+      if(!ids.length){list.textContent=kind==='extra'?'沒有輔助工具':'沒有顯示工具';continue}
+      ids.forEach((id,i)=>{
+        const row=originals.get(id)?.cloneNode(true);if(!row)return;
+        const label=$('.ink-toolbar-customize-label',row)?.textContent||id;
+        for(const b of $$('[data-tb-action]',row))b.remove();
+        const button=(action,caption,disabled=false)=>{
+          const b=document.createElement('button');b.type='button';b.dataset.tbAction=action;b.dataset.tbId=id;b.textContent=caption;b.disabled=disabled;b.setAttribute('aria-label',label+'：'+caption);row.append(b);
+        };
+        if(kind==='visible'){button('up','↑',i===0);button('down','↓',i===ids.length-1);button('hide','移出',ids.length===1)}
+        else button('show','加入');
+        list.append(row);
+      });
+      list.scrollTop=scrolled;
+    }
+    const status=$('.ink-toolbar-customize-status',d);
+    if(status)status.textContent='顯示 '+layout.visible.length+' 組工具，輔助 '+layout.extra.length+' 組。設定只影響此草稿。';
+    if(focusId){
+      const row=$('[data-tb-id="'+esc(focusId)+'"]',d)?.closest('.ink-toolbar-customize-row');
+      ($('[data-tb-action="'+esc(focusAction||'')+'"]:not(:disabled)',row||d)||$('button:not(:disabled)',row||d))?.focus({preventScroll:true});
+    }
+  }
+  function beginToolbar(d){
+    const before=readToolbarLayout();
+    toolbarDraft={dialog:d,before:cloneLayout(before),layout:cloneLayout(before)};
+    // Initial default capture is unchanged; rebuild rows only if the current
+    // rail differs from the captured dialog's default ordering/visibility.
+    const orig=defaultToolbarLayout();
+    if(JSON.stringify(orig)!==JSON.stringify(before))renderToolbarDialog(d,before);
+  }
+  function toolbar(b){
+    const a=b.dataset.tbAction,d=b.closest('dialog.ink-toolbar-customize');
+    if(!d)return;
+    if(!toolbarDraft)beginToolbar(d);
+    if(a==='apply'){toolbarPreferences=cloneLayout(toolbarDraft.layout);toolbarDraft=null;applyToolbarLayout(toolbarPreferences);dismiss();$('#railCustomize')?.focus({preventScroll:true});return}
+    if(a==='reset'){toolbarDraft.layout=defaultToolbarLayout();applyToolbarLayout(toolbarDraft.layout);renderToolbarDialog(d,toolbarDraft.layout);return}
+    if(['save','load'].includes(a)){note('工具列預設：僅設計示意，不讀寫正式設定');return}
+    const id=b.dataset.tbId,layout=toolbarDraft.layout,index=layout.visible.indexOf(id);
+    if((a==='up'||a==='down')&&index!==-1){const next=index+(a==='up'?-1:1);if(next>=0&&next<layout.visible.length)[layout.visible[index],layout.visible[next]]=[layout.visible[next],layout.visible[index]]}
+    else if(a==='hide'&&index!==-1&&layout.visible.length>1){layout.visible.splice(index,1);layout.extra.push(id)}
+    else if(a==='show'){const ex=layout.extra.indexOf(id);if(ex!==-1){layout.extra.splice(ex,1);layout.visible.push(id)}}
+    else return;
+    applyToolbarLayout(layout);renderToolbarDialog(d,layout,id,a==='hide'?'show':a==='show'?'hide':a);
+  }
+  document.addEventListener('cancel',e=>{
+    if(e.target.matches('dialog.ink-toolbar-customize')){e.preventDefault();dismiss();$('#railCustomize')?.focus({preventScroll:true})}
+  },true);
+  // Also cover externally closed dialogs (close(), escape fallback, etc.).
+  // Associate the transaction with the actual dialog so a delayed close
+  // event from a previous modal cannot rollback a newly opened transaction.
+  document.addEventListener('close',e=>{
+    const d=e.target;if(!d.matches('dialog.ink-toolbar-customize'))return;
+    if(toolbarDraft?.dialog===d){applyToolbarLayout(toolbarDraft.before);toolbarDraft=null}
+    if(!d.open&&d.isConnected){d.remove();$('#railCustomize')?.focus({preventScroll:true})}
+  },true);
   // Pointer drag and keyboard for layout presentation (old MASTER and source-backed dock semantics).
   let drag=null;
   document.addEventListener('pointerdown',e=>{
@@ -276,11 +377,11 @@
     if(b.matches('.tab[data-tab]')){if(suppressClick){suppressClick=false;return}activateDock(b.dataset.tab);return}
     if(b.matches('.panel-menu-trigger')){panelMenu(b);return}
     if(b.matches('[data-expand]')){expandPanel(b);return}
-    if(b.id==='railToggle'){$('#shell').classList.toggle('rail-double');return}
+    if(b.id==='railToggle'){$('#shell').classList.toggle('rail-double');syncRailColorHitTargets();paintColors();return}
     if(b.id==='swapColors'){[colors.fg,colors.bg]=[colors.bg,colors.fg];paintColors();return}
     if(b.id==='resetColors'){colors.fg='#000000';colors.bg='#ffffff';paintColors();return}
     if(b.id==='colorState'){activateDock('color');return}
-    if(b.matches('[data-size-cancel],dialog .dialog-close,[data-tb-action="cancel"]')){dismiss();$('#logoButton')?.focus();return}
+    if(b.matches('[data-size-cancel],dialog .dialog-close,[data-tb-action="cancel"]')){const custom=b.closest('dialog.ink-toolbar-customize');dismiss();(custom?$('#railCustomize'):$('#logoButton'))?.focus({preventScroll:true});return}
     if(b.matches('[data-size-apply]')){setDocument(true);return}
     if(b.matches('[data-size-swap]')){const w=$('[data-size-field="width"]'),h=$('[data-size-field="height"]');if(w&&h){[w.value,h.value]=[h.value,w.value];sizeInfo()}return}
     if(b.matches('[data-size-save-preset]')){const s=$('[data-size-preset]'),w=$('[data-size-field="width"]'),h=$('[data-size-field="height"]');if(s&&w&&h){const label=w.value+' × '+h.value;const o=new Option(label,label,true,true);o.dataset.width=w.value;o.dataset.height=h.value;s.add(o);s.value=label}return}
@@ -309,7 +410,14 @@
     if(b.matches('input[type="range"]'))range(b);
     if(b.matches('input[type="color"]')&&['Foreground','Background'].includes(name)){colors[name==='Foreground'?'fg':'bg']=b.value;paintColors()}
   });
-  document.addEventListener('change',e=>{const b=e.target;if(b.matches('[data-size-preset]')){const o=b.selectedOptions[0];if(o?.dataset.width){$('[data-size-field="width"]').value=o.dataset.width;$('[data-size-field="height"]').value=o.dataset.height;sizeInfo()}}if(b.closest('#contextControls'))note('數值只保留於設計預覽，未修改正式文件。')});
+  document.addEventListener('change',e=>{
+    const b=e.target;if(b.matches('[data-size-preset]')){const o=b.selectedOptions[0];if(o?.dataset.width){$('[data-size-field="width"]').value=o.dataset.width;$('[data-size-field="height"]').value=o.dataset.height;sizeInfo()}}
+    if(b.matches('#contextControls select[aria-label="形狀"]')&&currentGroup==='shape'){
+      const variants={'直線':'line','箭頭':'arrow','矩形':'rect','橢圓':'ellipse','三角形':'triangle'};
+      if(variants[b.value]){activateTool('shape',variants[b.value]);$('#contextControls select[aria-label="形狀"]')?.focus({preventScroll:true});return}
+    }
+    if(b.closest('#contextControls'))note('數值只保留於設計預覽，未修改正式文件。')
+  });
   function moveFocus(list,from,key){if(!list.length)return;const i=list.indexOf(from),next=key==='Home'?0:key==='End'?list.length-1:(i+(['ArrowRight','ArrowDown'].includes(key)?1:list.length-1))%list.length;list[next].focus({preventScroll:true})}
   document.addEventListener('keydown',e=>{
     const b=e.target,key=e.key,m=$('#mainMenu'),t=$('#toolGroupMenu');
@@ -317,14 +425,37 @@
     if(b.matches('.tool-button[data-group]')&&['ArrowDown','ArrowUp'].includes(key)&&b.hasAttribute('aria-haspopup')){if(tools(b.dataset.group,b))e.preventDefault();return}
     if(t?.matches(':popover-open')&&t.contains(b)&&['ArrowDown','ArrowUp','Home','End'].includes(key)){e.preventDefault();moveFocus($$('.drawing-tool-option:not(:disabled)',t),b,key);return}
     if(m&&!m.hidden&&m.contains(b)){
-      if(['ArrowDown','ArrowUp','Home','End'].includes(key)){e.preventDefault();moveFocus(b.matches('.menu-category')?$$('.menu-category',m):$$('.menu-row:not(:disabled)',b.closest('.menu-submenu')||m),b,key)}
-      if(key==='ArrowRight'){e.preventDefault();if(b.matches('[data-submenu]')){menu(currentCategory,b.dataset.submenu);$('.menu-submenu button:not(:disabled)')?.focus()}else if(b.matches('.menu-category'))$('.menu-row:not(:disabled)',m)?.focus()}
-      if(key==='ArrowLeft'){e.preventDefault();if(b.closest('.menu-submenu'))menu(currentCategory);else $('.menu-category.active',m)?.focus()}
+      // Match the pinned Native menu-ui keyboard route: category Right enters
+      // the first row; a main-row Right selects the next category; submenu
+      // rows have a separate focus list and Left returns to their parent.
+      const tabs=$$('.menu-category',m),child=b.closest('.menu-submenu'),isTab=b.matches('.menu-category');
+      const rows=$$('.menu-pane .menu-row:not(:disabled)',m),mainRows=rows.filter(x=>!x.closest('.menu-submenu'));
+      const list=child?$$('.menu-row:not(:disabled)',child):isTab?tabs:mainRows;
+      if(['ArrowDown','ArrowUp','Home','End'].includes(key)){e.preventDefault();moveFocus(list,b,key);return}
+      if(key==='ArrowRight'){
+        e.preventDefault();
+        if(isTab){mainRows[0]?.focus({preventScroll:true});return}
+        if(b.matches('[data-submenu]')&&!b.disabled){menu(currentCategory,b.dataset.submenu);$('.menu-submenu .menu-row:not(:disabled)')?.focus({preventScroll:true});return}
+        if(child)return;
+        const i=tabs.findIndex(x=>x.dataset.category===currentCategory),next=tabs[(i+1)%tabs.length];
+        if(next){menu(next.dataset.category);$$('#mainMenu .menu-pane .menu-row:not(:disabled)').find(x=>!x.closest('.menu-submenu'))?.focus({preventScroll:true})}
+        return;
+      }
+      if(key==='ArrowLeft'){
+        e.preventDefault();
+        if(child){const parent=$('[data-submenu][aria-expanded="true"]',m)?.dataset.submenu;menu(currentCategory);if(parent)$('[data-submenu="'+esc(parent)+'"]',$('#mainMenu'))?.focus({preventScroll:true});return}
+        if(isTab){const i=tabs.indexOf(b);menu(tabs[(i+tabs.length-1)%tabs.length].dataset.category);return}
+        $('.menu-category.active',m)?.focus({preventScroll:true});return
+      }
+      if((key==='Enter'||key===' ')&&b.matches('button:not(:disabled)')){e.preventDefault();b.click()}
       return;
     }
     if(b.matches('.tab[data-tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(key)){e.preventDefault();const row=b.closest('.tab-row'),a=$$('.tab',row);if(e.altKey){const i=a.indexOf(b),j=i+(key==='ArrowLeft'?-1:1);if(a[j])key==='ArrowLeft'?a[j].before(b):a[j].after(b);b.focus()}else{moveFocus(a,b,key);activateDock(document.activeElement.dataset.tab)}return}
     if(b.id==='dockResizer'&&['ArrowLeft','ArrowRight','Home','End'].includes(key)){e.preventDefault();const w=$('#rightDock').getBoundingClientRect().width;resizeDock(key==='Home'?240:key==='End'?400:w+(key==='ArrowLeft'?8:-8));return}
     if(b.matches('[data-split]')&&['ArrowUp','ArrowDown'].includes(key)){e.preventDefault();resizeSplit(b,$$('.dock-zone').map(z=>z.getBoundingClientRect().height),key==='ArrowUp'?-8:8)}
   });
-  window.INK_DESIGN_PREVIEW={version:'824-interaction-v2',menu,dialog};
+  // Directly opened captured double-rail state also has safe color hits.
+  // Default accepted snapshots are otherwise never changed at initialization.
+  if($('#shell')?.classList.contains('rail-double'))syncRailColorHitTargets();
+  window.INK_DESIGN_PREVIEW={version:'824-interaction-v3',menu,dialog};
 })();
