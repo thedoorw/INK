@@ -214,10 +214,14 @@
     if(b.matches('.ps-native-hue'))setHue((1-y)*360,b)
     else {colors.fg=hsv(hue,x,1-y);const marker=$('.color-plane-marker',b);if(marker){marker.style.left=(x*100)+'%';marker.style.top=(y*100)+'%';marker.style.background=colors.fg};paintColors()}
   }
+  // Captured navigator baselines differ: desktop 70.2%/450, compact 31.71%/321.
+  // Reading defaultValue preserves the source-backed Fit setting after live edits.
+  const fitZoom=()=>Number($('[aria-label="Zoom percent"]')?.defaultValue)||70.2;
+  const fitSlider=()=>Number($('[aria-label="Navigator zoom"]')?.defaultValue)||450;
   function zoom(value){
     const n=$('[aria-label="Zoom percent"]'),r=$('[aria-label="Navigator zoom"]');if(!n||n.disabled)return;
-    const v=clamp(Number(value)||70.2,3,12800);n.value=String(Math.round(v*100)/100);
-    if(r){r.value=String(clamp(Math.round(450+Math.log(v/70.2)*115),0,1000));r.setAttribute('aria-valuetext',n.value+'%')}
+    const base=fitZoom(),v=clamp(Number(value)||base,3,12800);n.value=String(Math.round(v*100)/100);
+    if(r){r.value=String(clamp(Math.round(fitSlider()+Math.log(v/base)*115),0,1000));r.setAttribute('aria-valuetext',n.value+'%')}
   }
   function opacity(v){
     const n=$('[data-panel="layers"] [data-key="opacity"]'),r=$('[aria-label="Layer opacity"]');if(!n||!r)return;
@@ -352,7 +356,7 @@
     if(['recipe-engine','recipe-workflow'].includes(k))return recipe(k);
     if(k==='close')return localDialog(label,'<p>關閉目前示意文件？</p>',()=>setDocument(false));
     if(k==='fullscreen'){hideMenu();document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>note('瀏覽器未允許全螢幕'));return}
-    if(['zoom-in','zoom-out','fit','fit-artboard','100','200'].includes(k)){hideMenu();activateDock('navigator');const v=Number($('[aria-label="Zoom percent"]')?.value)||70.2;zoom(k==='zoom-in'?v*1.2:k==='zoom-out'?v/1.2:k==='100'?100:k==='200'?200:70.2);return}
+    if(['zoom-in','zoom-out','fit','fit-artboard','100','200'].includes(k)){hideMenu();activateDock('navigator');const v=Number($('[aria-label="Zoom percent"]')?.value)||fitZoom();zoom(k==='zoom-in'?v*1.2:k==='zoom-out'?v/1.2:k==='100'?100:k==='200'?200:fitZoom());return}
     if(k==='adjustments'){hideMenu();activateDock('adjustments');return}
     if(k?.startsWith('panel:')){hideMenu();activateDock(k.slice(6));return}
     if(k?.startsWith('translate-'))return recipe('recipe-workflow');
@@ -514,7 +518,7 @@
     if(b.id==='contextToggle'){const p=b.closest('.context-float'),show=p.classList.toggle('expanded');if(!show&&$('#toolOptionsMore')?.matches(':popover-open'))$('#toolOptionsMore').hidePopover();b.setAttribute('aria-expanded',String(show));b.setAttribute('aria-label',show?'收合工具選項':'展開工具選項');const content=$('#contextControls');if(content)content.hidden=!show;return}
     if(b.id==='railCustomize'){dialog('customize');return}
     if(b.matches('.context-drawing-more')){more(b);return}
-    if(b.matches('[data-zoom]')){const n=Number($('[aria-label="Zoom percent"]')?.value)||70.2;zoom(b.dataset.zoom==='plus'?n*1.2:b.dataset.zoom==='minus'?n/1.2:b.dataset.zoom==='actual'?100:70.2);return}
+    if(b.matches('[data-zoom]')){const n=Number($('[aria-label="Zoom percent"]')?.value)||fitZoom();zoom(b.dataset.zoom==='plus'?n*1.2:b.dataset.zoom==='minus'?n/1.2:b.dataset.zoom==='actual'?100:fitZoom());return}
     if(b.matches('[data-color]')){colors.fg=b.dataset.color;paintColors();return}
     if(b.matches('[data-swatch-disclosure]')){const grid=$('.swatch-grid',b.closest('.swatch-group'));if(grid){grid.hidden=!grid.hidden;b.setAttribute('aria-expanded',String(!grid.hidden))}return}
     if(b.matches('[data-opacity-toggle]')){const p=$('[data-opacity-popup]');if(p){p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}return}
@@ -530,7 +534,7 @@
     const b=e.target,name=b.getAttribute('aria-label');
     if(b.matches('[data-size-field]'))sizeInfo();
     if(name==='Zoom percent')zoom(b.value);
-    if(name==='Navigator zoom')zoom(70.2*Math.exp((Number(b.value)-450)/115));
+    if(name==='Navigator zoom')zoom(fitZoom()*Math.exp((Number(b.value)-fitSlider())/115));
     if(name==='Layer opacity'||b.matches('[data-panel="layers"] [data-key="opacity"]'))opacity(b.value);
     if(b.matches('input[type="range"]'))range(b);
     if(b.matches('input[type="color"]')&&['Foreground','Background'].includes(name)){colors[name==='Foreground'?'fg':'bg']=b.value;paintColors()}
