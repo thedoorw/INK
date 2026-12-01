@@ -148,6 +148,21 @@
     if(d){d.removeAttribute('data-ink-preview-modal');d.removeAttribute('open');d.showModal?.();if(name==='customize')beginToolbar(d)}
     return true;
   }
+  // #824 design-only visual projection of the *blank* Native 210×297 mm page.
+  // The real Canvas, Renderer, pixels, document data and thumbnails remain Host-owned.
+  function syncDesignBlankPage(){
+    const workspace=$('#workspace');
+    workspace?.querySelector('[data-ink-design-document-stage]')?.remove();
+    if(!workspace||!doc())return;
+    const stage=document.createElement('div');
+    stage.className='ink-design-document-stage';
+    stage.dataset.inkDesignDocumentStage='blank-local-210x297';
+    stage.setAttribute('aria-hidden','true');
+    stage.setAttribute('inert','');
+    const paper=document.createElement('div');
+    paper.className='ink-design-document-paper';
+    stage.append(paper);workspace.append(stage);
+  }
   function setDocument(on){
     dismiss();const markup=template('shell',on?'document':'empty');if(!markup)return;
     const old=$('#shell'),double=old.classList.contains('rail-double'),logo=$('#logoButton')?.textContent;
@@ -155,6 +170,7 @@
     if(double)next.classList.add('rail-double');if(logo&&$('#logoButton'))$('#logoButton').textContent=logo;
     panelCache.clear();contextCache.clear();chosen.clear();currentGroup='drawing';
     if(toolbarPreferences)applyToolbarLayout(toolbarPreferences);
+    syncDesignBlankPage();
     syncRailColorHitTargets();paintColors();hideMenu();$('#logoButton')?.focus({preventScroll:true});
   }
   function activateDock(key){
@@ -617,6 +633,9 @@
     if(b.id==='dockResizer'&&['ArrowLeft','ArrowRight','Home','End'].includes(key)){e.preventDefault();const w=$('#rightDock').getBoundingClientRect().width;resizeDock(key==='Home'?240:key==='End'?400:w+(key==='ArrowLeft'?8:-8));return}
     if(b.matches('[data-split]')&&['ArrowUp','ArrowDown'].includes(key)){e.preventDefault();resizeSplit(b,$$('.dock-zone').map(z=>z.getBoundingClientRect().height),key==='ArrowUp'?-8:8)}
   });
+  // Project the user-visible blank document plane on directly opened document snapshots.
+  // The original captured shell DOM is untouched until the design adapter loads.
+  syncDesignBlankPage();
   // Directly opened captured double-rail state also has safe color hits.
   // Default accepted snapshots are otherwise never changed at initialization.
   if($('#shell')?.classList.contains('rail-double'))syncRailColorHitTargets();
