@@ -137,7 +137,8 @@
   function dismiss(){
     const d=$('#nativeFunctionDialog dialog,dialog.ink-toolbar-customize,#inkDesignLocalDialog');
     if(toolbarDraft){applyToolbarLayout(toolbarDraft.before);toolbarDraft=null}
-    if(d?.open)d.close();$('#nativeFunctionDialog')?.remove();$('dialog.ink-toolbar-customize')?.remove();$('#inkDesignLocalDialog')?.remove();$('#inkDesignBranding')?.remove()
+    if(d?.open)d.close();$('#nativeFunctionDialog')?.remove();$('dialog.ink-toolbar-customize')?.remove();$('#inkDesignLocalDialog')?.remove();
+    const branding=$('#inkDesignBranding');branding?.__designCleanup?.();branding?.remove()
   }
   function dialog(name){
     const markup=template('dialog',name);if(!markup)return false;
@@ -267,11 +268,39 @@
     const supported=new Set(['image/png','image/jpeg','image/webp','image/gif','image/svg+xml']);
     const limit=768*1024;
     let pending=0,closed=false,logoUrl=null,loadedLogo=null;
+    // Old MASTER design helper: mouse-only header drag, with an unchanged centered default.
+    let drag=null,offsetX=0,offsetY=0;
+    const endBrandDrag=e=>{
+      if(!drag || (e && e.pointerId!==drag.id))return;
+      const id=drag.id;drag=null;v.header.removeAttribute('data-dragging');
+      if(v.header.hasPointerCapture(id))v.header.releasePointerCapture(id);
+    };
+    const resetBrandPosition=()=>{endBrandDrag();offsetX=offsetY=0;v.panel.style.transform='';};
+    const cleanupBrandDrag=()=>{endBrandDrag();window.removeEventListener('resize',resetBrandPosition);};
+    v.backdrop.__designCleanup=cleanupBrandDrag;
+    v.header.addEventListener('pointerdown',e=>{
+      if(e.button!==0 || e.pointerType!=='mouse' || innerWidth<=600 ||
+         e.target.closest('button,input,a'))return;
+      const r=v.panel.getBoundingClientRect();e.preventDefault();
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,width:r.width,height:r.height,
+        offsetX,offsetY};
+      v.header.setPointerCapture(e.pointerId);v.header.dataset.dragging='true';
+    });
+    v.header.addEventListener('pointermove',e=>{
+      if(!drag || e.pointerId!==drag.id)return;
+      const x=clamp(e.clientX-drag.x,8-drag.left,innerWidth-drag.width-8-drag.left);
+      const y=clamp(e.clientY-drag.y,8-drag.top,innerHeight-drag.height-8-drag.top);
+      offsetX=drag.offsetX+x;offsetY=drag.offsetY+y;
+      v.panel.style.transform='translate('+offsetX+'px,'+offsetY+'px)';
+    });
+    v.header.addEventListener('pointerup',endBrandDrag);
+    v.header.addEventListener('pointercancel',endBrandDrag);
+    window.addEventListener('resize',resetBrandPosition);
     const show=(message,state='')=>{v.status.textContent=message;v.status.dataset.state=state;v.status.hidden=!message};
     const changed=()=>!!loadedLogo||v.nameInput.value.trim()!==baseline.name||v.titleInput.value.trim()!==baseline.title;
     const refresh=()=>{v.exportButton.disabled=closed||pending>0||!changed();v.clearButton.disabled=pending>0};
     const release=()=>{if(logoUrl){URL.revokeObjectURL(logoUrl);logoUrl=null}};
-    const close=()=>{closed=true;release();v.backdrop.remove();$('#logoButton')?.focus()};
+    const close=()=>{closed=true;release();cleanupBrandDrag();v.backdrop.remove();$('#logoButton')?.focus()};
     function svgSafe(raw){
       if(!/^\s*(?:<\?xml[^>]*\?>\s*)?<svg\b/i.test(raw)||!/\bviewBox\s*=\s*["'][^"']+["']/i.test(raw)||!/<\/svg\s*>\s*$/.test(raw))return false;
       if(/<!|<\?(?!xml\b)|\bon[a-z][\w-]*\s*=|\b(?:href|src|style)\s*=|url\s*\(|@import|javascript:|data:/i.test(raw))return false;
