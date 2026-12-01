@@ -255,16 +255,94 @@
     source.addEventListener('change',()=>{if(format)format.selectedIndex=0;update()});format?.addEventListener('change',update);approve.addEventListener('change',()=>confirm.disabled=!approve.checked||!doc())
   }
   function branding(){
-    hideMenu();dismiss();const v=window.INK_DESIGN_BRANDING_VIEW?.({ownerUpload:'#',accept:'image/*'});if(!v)return;
+    hideMenu();dismiss();const v=window.INK_DESIGN_BRANDING_VIEW?.({ownerUpload:'#',accept:'image/png,image/jpeg,image/webp,image/gif,image/svg+xml'});if(!v)return;
     v.backdrop.id='inkDesignBranding';v.backdrop.hidden=false;document.body.append(v.backdrop);
-    v.nameInput.value=$('#logoButton')?.textContent||'INK';v.titleInput.value=document.title;
-    const close=()=>{v.backdrop.remove();$('#logoButton')?.focus()};v.closeX.onclick=v.dismiss.onclick=close;
-    v.nameInput.oninput=()=>{$('#logoButton').textContent=v.nameInput.value||'INK'};v.titleInput.oninput=()=>{document.title=v.titleInput.value||'INK'};
-    v.logoFile.choose.onclick=()=>v.logoFile.input.click();v.logoFile.input.onchange=()=>{const f=v.logoFile.input.files[0];if(f){const reader=new FileReader();reader.onload=()=>v.logoImage.src=reader.result;reader.readAsDataURL(f);v.logoFile.filename.textContent=f.name}};
-    v.clearButton.onclick=()=>{v.nameInput.value='INK';v.nameInput.dispatchEvent(new Event('input'));v.logoImage.removeAttribute('src');v.logoFile.input.value='';v.logoFile.filename.textContent='未選擇檔案'};
-    v.exportButton.onclick=()=>{v.status.hidden=false;v.status.textContent='僅設計預覽；不建立發布候選或變更 GitHub。'};
-    $('[data-ink-brand-owner-favicon]',v.backdrop)?.addEventListener('click',e=>{e.preventDefault();v.status.hidden=false;v.status.textContent='正式 Favicon 發布不在此候選範圍。'});
-    v.backdrop.addEventListener('click',e=>{if(e.target===v.backdrop)close()});v.backdrop.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Tab'){const a=$$('button:not(:disabled),input:not([hidden]),a[href]',v.panel).filter(x=>x.getClientRects().length),i=a.indexOf(document.activeElement);if(e.shiftKey&&i===0){e.preventDefault();a.at(-1).focus()}if(!e.shiftKey&&i===a.length-1){e.preventDefault();a[0].focus()}}});v.nameInput.focus();
+    // A local review candidate only; editing this dialog never changes the live shell or GitHub.
+    const baseline={name:$('#logoButton')?.textContent?.trim()||'INK',title:document.title};
+    v.nameInput.value=baseline.name;v.titleInput.value=baseline.title;
+    const supported=new Set(['image/png','image/jpeg','image/webp','image/gif','image/svg+xml']);
+    const limit=768*1024;
+    let pending=0,closed=false,logoUrl=null,loadedLogo=null;
+    const show=(message,state='')=>{v.status.textContent=message;v.status.dataset.state=state;v.status.hidden=!message};
+    const changed=()=>!!loadedLogo||v.nameInput.value.trim()!==baseline.name||v.titleInput.value.trim()!==baseline.title;
+    const refresh=()=>{v.exportButton.disabled=closed||pending>0||!changed();v.clearButton.disabled=pending>0};
+    const release=()=>{if(logoUrl){URL.revokeObjectURL(logoUrl);logoUrl=null}};
+    const close=()=>{closed=true;release();v.backdrop.remove();$('#logoButton')?.focus()};
+    function svgSafe(raw){
+      if(!/^\s*(?:<\?xml[^>]*\?>\s*)?<svg\b/i.test(raw)||!/\bviewBox\s*=\s*["'][^"']+["']/i.test(raw)||!/<\/svg\s*>\s*$/.test(raw))return false;
+      if(/<!|<\?(?!xml\b)|\bon[a-z][\w-]*\s*=|\b(?:href|src|style)\s*=|url\s*\(|@import|javascript:|data:/i.test(raw))return false;
+      const allowed=new Set(['svg','g','path','rect','circle','ellipse','line','polyline','polygon','title','desc']);
+      for(const m of raw.matchAll(/<\s*\/?\s*([a-z][\w:.-]*)\b/gi))if(!allowed.has(m[1].toLowerCase()))return false;
+      return true;
+    }
+    function decodeAsset(readerData,type){
+      const match=/^data:(image\/(?:png|jpeg|webp|gif|svg\+xml));base64,([a-z0-9+/=]+)$/i.exec(readerData);
+      if(!match||match[1].toLowerCase()!==type)throw Error('圖檔編碼與格式不一致');
+      const binary=atob(match[2]);if(!binary.length)throw Error('圖檔內容為空');
+      if(type==='image/svg+xml'){
+        if(!svgSafe(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(binary,c=>c.charCodeAt(0)))))throw Error('SVG 含有未允許的內容');
+      }else if(type==='image/png'){
+        if(binary.slice(0,8)!=='\x89PNG\r\n\x1a\n')throw Error('PNG 格式不正確');
+      }else if(type==='image/jpeg'){
+        if(binary.charCodeAt(0)!==255||binary.charCodeAt(1)!==216||binary.charCodeAt(binary.length-2)!==255||binary.charCodeAt(binary.length-1)!==217)throw Error('JPEG 格式不正確');
+      }else if(type==='image/gif'){
+        if(!['GIF87a','GIF89a'].includes(binary.slice(0,6)))throw Error('GIF 格式不正確');
+      }else if(type==='image/webp'){
+        if(binary.slice(0,4)!=='RIFF'||binary.slice(8,12)!=='WEBP')throw Error('WebP 格式不正確');
+      }
+      return {media_type:type,base64:match[2]};
+    }
+    v.closeX.onclick=v.dismiss.onclick=close;
+    v.nameInput.oninput=v.titleInput.oninput=()=>{show('');refresh()};
+    v.logoFile.choose.onclick=()=>v.logoFile.input.click();
+    v.logoFile.input.onchange=()=>{
+      const file=v.logoFile.input.files[0];v.logoFile.input.value='';if(!file)return;
+      if(!supported.has(file.type)||!file.size||file.size>limit){show('Logo 圖檔格式或大小不符（限 768 KB）。','error');return}
+      pending++;refresh();const reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          const asset=decodeAsset(String(reader.result),file.type);
+          if(Math.ceil(asset.base64.length*3/4)>limit)throw Error('Logo 圖檔超過 768 KB');
+          if(closed)return;
+          loadedLogo=asset;release();logoUrl=URL.createObjectURL(file);
+          v.logoImage.src=logoUrl;v.logoFile.filename.textContent=file.name;
+          show('Logo 已加入本機網站預設候選；尚未發布。','ready');
+        }catch(error){if(!closed)show('圖檔無法使用：'+error.message,'error')}
+        finally{pending--;refresh()}
+      };
+      reader.onerror=()=>{pending--;refresh();if(!closed)show('無法讀取圖檔；候選沒有變更。','error')};
+      reader.readAsDataURL(file);
+    };
+    v.clearButton.onclick=()=>{
+      if(pending)return;
+      loadedLogo=null;release();v.logoImage.removeAttribute('src');v.logoFile.filename.textContent='未選擇檔案';
+      v.nameInput.value=baseline.name;v.titleInput.value=baseline.title;show('未提交變更已清除；網站品牌沒有改變。');refresh();
+    };
+    v.exportButton.onclick=()=>{
+      try{
+        if(!changed()||pending)throw Error('沒有可提交的變更');
+        const name=v.nameInput.value.trim(),title=v.titleInput.value.trim();
+        if(!name||!title||name.length>32||title.length>100||/[\u0000-\u001f\u007f<>]/u.test(name+title))throw Error('網站名稱或標題不符合規格');
+        const candidate={
+          schema:'INK_SITE_BRANDING_CANDIDATE_V2',status:'AWAITING_REVIEW',
+          intent:'SET_WEBSITE_DEFAULT_AFTER_RELEASE',site:'https://thedoorw.github.io/INK/',
+          destination:'thedoorw/INK-Browser-QA (Private source) -> Static Sync009 -> thedoorw/INK (Public)',
+          metadata:{name,title},assets:loadedLogo?{logo:loadedLogo}:{},
+          publication_note:'本檔為網站預設候選；須經 INK PUBLISH、Private QA、Public exact-HEAD 核准與 Pages 部署後才會跨裝置生效。'
+        };
+        const url=URL.createObjectURL(new Blob([JSON.stringify(candidate,null,2)+'\n'],{type:'application/json'}));
+        const a=document.createElement('a');a.href=url;a.download='INK_SITE_BRANDING_CANDIDATE.json';document.body.append(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1500);
+        show('本機候選已下載；需經 INK PUBLISH 審查及正式核准才會發布。','ready');
+      }catch(error){show(error.message,'error')}
+    };
+    $('[data-ink-brand-owner-favicon]',v.backdrop)?.addEventListener('click',e=>{e.preventDefault();show('Favicon 正式發布不在此設計候選範圍。')});
+    v.backdrop.addEventListener('click',e=>{if(e.target===v.backdrop)close()});
+    v.backdrop.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.preventDefault();close()}
+      if(e.key==='Tab'){const a=$$('button:not(:disabled),input:not([hidden]),a[href]',v.panel).filter(x=>x.getClientRects().length),i=a.indexOf(document.activeElement);if(e.shiftKey&&i===0){e.preventDefault();a.at(-1).focus()}if(!e.shiftKey&&i===a.length-1){e.preventDefault();a[0].focus()}}
+    });
+    refresh();v.nameInput.focus();
   }
   function command(b){
     if(b.disabled)return;const k=b.dataset.command,label=$('.menu-label',b)?.textContent||b.textContent.trim();
@@ -451,7 +529,7 @@
     const b=e.target,key=e.key,m=$('#mainMenu'),t=$('#toolGroupMenu');
     if(b.matches('.ps-native-hue')&&['ArrowUp','ArrowDown','Home','End'].includes(key)){
       e.preventDefault();
-      setHue(key==='Home'?0:key==='End'?360:(hue+(key==='ArrowDown'?5:-5)+360)%360,b);
+      setHue(key==='Home'?0:key==='End'?360:clamp(hue+(key==='ArrowUp'?5:-5),0,360),b);
       return;
     }
     if(key==='Escape'){if(t?.matches(':popover-open')){e.preventDefault();closeTools(true)}else if(m&&!m.hidden){e.preventDefault();hideMenu(true)}else if($('.panel-menu:not([hidden])')){const prev=$('.panel-menu-trigger[aria-expanded="true"]');closePanelMenus();prev?.focus()}return}
